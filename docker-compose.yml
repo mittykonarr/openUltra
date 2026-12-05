@@ -3,6 +3,7 @@ name: openultra
 services:
   # Passkey auth + per-user data (Node, no framework).
   api:
+    image: ghcr.io/mittykonarr/openultra-api:edge
     # Default target: no AI runtime, no AI dependency — the image every instance has always had.
     # To opt into the AI Coach, build the other target instead:
     #     API_TARGET=coach docker compose up --build api
@@ -33,6 +34,7 @@ services:
   # Builds the React frontend (multi-stage) and serves it, proxying /api → api
   # and the exercise animations, which are part of the image. Single origin for passkeys.
   web:
+    image: ghcr.io/mittykonarr/openultra-web:edge
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -74,6 +76,7 @@ services:
   # each request's own token. docs/MCP_REMOTE.md.
   mcp:
     profiles: [mcp]
+    image: ghcr.io/mittykonarr/openultra-mcp:edge
     build:
       context: .
       dockerfile: mcp/Dockerfile

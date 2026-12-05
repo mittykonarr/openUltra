@@ -20,8 +20,9 @@ This guide takes you from "just cloned it" to "using it from my phone over the i
 HTTPS on a LAN without a public domain has [its own guide](SELF_HOSTING_HTTPS.md), and so do
 [a Mac at home with Tailscale](SELF_HOSTING_MAC.md) and [Kubernetes](SELF_HOSTING_KUBERNETES.md). Short answers to common questions are in the [FAQ](FAQ.md).
 
-This fork builds its Docker images from source; it does not pull the upstream openGym images.
-Docker serves the installable PWA. The inherited iOS, Android and watch app sources remain in the
+Docker Compose pulls the published openUltra images by default; it does not pull upstream openGym
+images. You can build from source with `docker compose up -d --build`. Docker serves the installable
+PWA. The inherited iOS, Android and watch app sources remain in the
 repository, but this fork does not publish signed openUltra native packages yet.
 The endurance activity database (`data/endurance.sqlite`) and the existing profile files both live
 under `./data`; keep including the whole folder in backups. Training plans sync as part of each
@@ -35,12 +36,14 @@ Requirements: [Docker](https://docs.docker.com/get-docker/) with the Compose plu
 git clone https://github.com/mittykonarr/openUltra
 cd openUltra
 cp .env.example .env
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 - The exercise stills and animations (180 px, ~80 MB) ship inside the web image; nothing is downloaded on first start. An old `media/` folder and its two volume lines from before v1.4.0 are no longer used: harmless if you keep them, safe to delete.
 - Open **http://localhost:8080** and create a profile with a passkey.
-- Docker builds both images locally; no Node installation is needed on the host.
+- Compose downloads the published images instead of compiling the frontend locally. No Node
+  installation is needed on the host. To build from source, run `docker compose up -d --build`.
 
 Check it's healthy:
 

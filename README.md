@@ -151,7 +151,8 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 git clone https://github.com/mittykonarr/openUltra
 cd openUltra
 cp .env.example .env
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are
@@ -163,8 +164,9 @@ Traefik and nginx, and there are separate guides for
 [HTTPS on a LAN](docs/SELF_HOSTING_HTTPS.md), [a Mac with Tailscale](docs/SELF_HOSTING_MAC.md) and [Kubernetes](docs/SELF_HOSTING_KUBERNETES.md).
 
 > [!NOTE]
-> This fork builds the Docker images from source; no openGym upstream images are pulled. You do not
-> need Node installed on the host.
+> Compose uses the published openUltra images by default, so startup does not compile the frontend
+> on your server. To build from source instead, run `docker compose up -d --build`. You do not need
+> Node installed on the host either way.
 
 <details>
 <summary><b>Configuration reference</b> (all through <code>.env</code>)</summary>
