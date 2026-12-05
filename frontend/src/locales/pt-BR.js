@@ -4473,4 +4473,7 @@ export const PT_BR_OVERRIDES = {
   "Save workout": "Salvar treino",
 }
 
-export default { ...pt, ...PT_BR_OVERRIDES }
+import ENDURANCE_FALLBACK from '../lib/endurance-locale-fallback.js'
+
+export default {
+  ...ENDURANCE_FALLBACK, ...pt, ...PT_BR_OVERRIDES }

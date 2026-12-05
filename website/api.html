@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- GENERATED FILE - do not edit by hand.
-     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.5).
+     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.6).
      Regenerate with: node scripts/build-api-docs.mjs -->
 <html lang="en">
 <head>
@@ -269,6 +269,9 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <a class="side-link" href="#integrations"><b>Integrations</b></a>
   </div>
   <div class="side-group">
+    <a class="side-link" href="#endurance"><b>Endurance</b></a>
+  </div>
+  <div class="side-group">
     <a class="side-link" href="#tokens"><b>Scoped tokens</b></a>
   </div>
   <div class="side-group">
@@ -311,6 +314,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="ref-toc-group"><a class="ref-toc-a" href="#media">Media</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#coach">AI Coach</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#integrations">Integrations</a></div>
+  <div class="ref-toc-group"><a class="ref-toc-a" href="#endurance">Endurance</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#tokens">Scoped tokens</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#mcp">MCP connector</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#trainers">Trainers</a></div>
@@ -332,18 +336,18 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
-    <span>openGym v1.4.5</span>
-    <span>177 endpoints</span>
+    <span>openGym v1.4.6</span>
+    <span>182 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
   <section class="api-sec" id="overview">
     <h2>Overview</h2>
-    <p class="sub">Passkey (WebAuthn) auth + per-user state storage for openGym. One Node file, no framework, JSON-file
+    <p class="sub">Passkey (WebAuthn) auth, per-user state, and endurance activity storage for openUltra. One Node file, no framework, JSON-file
        storage, HMAC-signed session cookies.</p>
     <div class="srv">
-  <div class="srv-row"><code>/</code><span>Same origin as the openGym web app (the normal deployment)</span></div>
-  <div class="srv-row"><code>https://opengym.example.com</code><span>Your self-hosted instance</span></div>
+  <div class="srv-row"><code>/</code><span>Same origin as the openUltra web app (the normal deployment)</span></div>
+  <div class="srv-row"><code>https://openultra.example.com</code><span>Your self-hosted instance</span></div>
     </div>
     <div class="ov-grid">
   <div class="ov">
@@ -3693,13 +3697,214 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="r-code s2">200</span>
     <span class="p-desc">The log.<span class="r-sig">{ log: object[], queued: integer, failed: integer }</span></span>
   </div>
+    </div>
+  </div>
+</details>
+  </div>
+</section>
+
+<section class="api-sec" id="endurance">
+  <h2>Endurance</h2>
+  <p class="sub">Profile-scoped multi-sport activities and training summaries. Activity records use a separate versioned SQLite database and do not alter the existing synced profile JSON.</p>
+  <div class="eps">
+
+<details class="ep" id="op-listEnduranceActivities">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/endurance/activities</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">List the caller's endurance activities</span>
+  </summary>
+  <div class="ep-body">
+
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">limit</span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;100, default 50)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">offset</span>
+    <span class="p-type">integer <span class="p-hint">(0&ndash;100000, default 0)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The newest activities first.<span class="r-sig">{ activities: <a href="#schema-EnduranceActivity">EnduranceActivity</a>[] }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-saveEnduranceActivity">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/endurance/activities</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Add or update an imported activity</span>
+  </summary>
+  <div class="ep-body">
+<p>An existing <code>(source, sourceId)</code> record for this profile is updated in place, making provider retries idempotent.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">activity<em class="p-req" title="required">required</em></span>
+    <span class="p-type"><a href="#schema-EnduranceActivityInput">EnduranceActivityInput</a></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Existing imported activity updated.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s2">201</span>
+    <span class="p-desc">New activity saved.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Invalid activity data.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-enduranceSummary">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/endurance/summary</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Aggregate recent activity volume</span>
+  </summary>
+  <div class="ep-body">
+
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">days</span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;365, default 90)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Per-profile totals, sport totals, and UTC Monday-based weekly totals.<span class="r-sig">{ days: integer, totals: object, bySport: object[], weekly: object[] }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-importStravaActivities">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/endurance/strava/import</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Import recent activities from the caller's connected Strava account</span>
+  </summary>
+  <div class="ep-body">
+<p>Imports up to 100 activities per request, deduplicated by Strava activity ID. Requires an enabled Strava integration and activity:read_all consent.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">days</span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;365, default 90)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">before</span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;)</span></span>
+    <span class="p-desc">Unix timestamp cursor returned when hasMore is true.</span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The number of new and updated activities, with a cursor for older results.<span class="r-sig">{ imported: integer, created: integer, updated: integer, hasMore: boolean, nextBefore: integer }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Invalid import range or cursor.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Connect Strava before importing.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Strava import rate limit reached.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s5">502</span>
+    <span class="p-desc">Strava could not provide a valid activity page.</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-deleteEnduranceActivity">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/endurance/activities/delete</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Delete one activity owned by the caller</span>
+  </summary>
+  <div class="ep-body">
+
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">id<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Activity deleted.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Activity id is required.</span>
+  </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">404</span>
-    <span class="p-desc"><code>code</code> <code>off</code>: the server runs without <code>INTEGRATIONS</code> (the default). <code>code</code> <code>missing</code>: no such connection on this profile (another profile's id is the same answer).<span class="r-sig"><code>{&quot;error&quot;:&quot;integrations are off on this server&quot;}</code></span></span>
+    <span class="p-desc">No such activity in the caller's profile.</span>
   </div>
     </div>
   </div>
@@ -7487,6 +7692,196 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
        is <b>representative, not enforced</b>: the server stores it opaquely and the app
        grows it over time.</p>
     <div class="eps">
+
+<details class="ep sch" id="schema-EnduranceActivityInput">
+  <summary>
+    <span class="sch-name"><code>EnduranceActivityInput</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum"></span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">source</span>
+    <span class="p-type">&quot;manual&quot; | &quot;strava&quot; | &quot;strava_archive&quot; | &quot;garmin_connect&quot; | &quot;health_connect&quot; | &quot;apple_health&quot; | &quot;fit_file&quot; | &quot;gpx_file&quot; | &quot;tcx_file&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">sourceId</span>
+    <span class="p-type">string | null <span class="p-hint">(&le; 200 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">sport<em class="p-req" title="required">required</em></span>
+    <span class="p-type">&quot;run&quot; | &quot;ride&quot; | &quot;swim&quot; | &quot;walk&quot; | &quot;hike&quot; | &quot;row&quot; | &quot;other&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">name</span>
+    <span class="p-type">string <span class="p-hint">(&le; 120 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">startedAt<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string <span class="p-hint">(date-time)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">durationSeconds<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(0&ndash;172800)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">distanceMeters</span>
+    <span class="p-type">number | null <span class="p-hint">(0&ndash;500000)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">elevationGainMeters</span>
+    <span class="p-type">number | null <span class="p-hint">(0&ndash;100000)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">avgHeartRate</span>
+    <span class="p-type">number | null <span class="p-hint">(25&ndash;250)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">maxHeartRate</span>
+    <span class="p-type">number | null <span class="p-hint">(25&ndash;250)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">notes</span>
+    <span class="p-type">string <span class="p-hint">(&le; 2000 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis</span>
+    <span class="p-type">object</span>
+    <span class="p-desc">Route-derived splits, best efforts, and source-provided laps, when available.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.splits</span>
+    <span class="p-type">object[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.splits[].km<em class="p-req" title="required">required</em></span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;500)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.splits[].durationSeconds<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(0&ndash;172800)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.splits[].paceSecondsPerKm<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(0&ndash;172800)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.bestEfforts</span>
+    <span class="p-type">object[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.bestEfforts[].label<em class="p-req" title="required">required</em></span>
+    <span class="p-type">&quot;1 km&quot; | &quot;5 km&quot; | &quot;10 km&quot; | &quot;Half marathon&quot; | &quot;Marathon&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.bestEfforts[].distanceMeters<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(1&ndash;500000)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.bestEfforts[].durationSeconds<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(0&ndash;172800)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps</span>
+    <span class="p-type">object[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps[].number<em class="p-req" title="required">required</em></span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;500)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps[].durationSeconds</span>
+    <span class="p-type">number <span class="p-hint">(0.1&ndash;172800)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps[].distanceMeters</span>
+    <span class="p-type">number <span class="p-hint">(0.1&ndash;500000)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps[].paceSecondsPerKm</span>
+    <span class="p-type">number <span class="p-hint">(0.1&ndash;172800)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps[].avgHeartRate</span>
+    <span class="p-type">number <span class="p-hint">(25&ndash;250)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">analysis.laps[].maxHeartRate</span>
+    <span class="p-type">number <span class="p-hint">(25&ndash;250)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">track</span>
+    <span class="p-type">object[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">track[].lat<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(-90&ndash;90)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">track[].lon<em class="p-req" title="required">required</em></span>
+    <span class="p-type">number <span class="p-hint">(-180&ndash;180)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">track[].ele</span>
+    <span class="p-type">number <span class="p-hint">(-500&ndash;10000)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">track[].time</span>
+    <span class="p-type">string <span class="p-hint">(date-time)</span> | integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">track[].segment</span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;20000)</span></span>
+    <span class="p-desc">GPX track segment index</span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-EnduranceActivity">
+  <summary>
+    <span class="sch-name"><code>EnduranceActivity</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum"></span>
+  </summary>
+  <div class="ep-body">
+
+<p class="p-desc">Free-form object.</p>
+  </div>
+</details>
 
 <details class="ep sch" id="schema-IntegrationEvent">
   <summary>

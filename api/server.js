@@ -43,6 +43,8 @@ import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
+import { createEnduranceStore } from './endurance/store.js';
+import { enduranceRoutes } from './endurance/routes.js';
 import { buildIcs } from './integrations/calendar.js';
 import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
@@ -70,7 +72,7 @@ const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
-const RP_NAME = process.env.RP_NAME || 'openGym';
+const RP_NAME = process.env.RP_NAME || 'openUltra';
 // Admin dashboard (issue): admins are matched by uid (or the admin flag FIRST_USER_ADMIN sets);
 // INVITE_ONLY gates new signups behind a code the admin generates. Off by default, so a fresh
 // self-hosted instance stays open.
@@ -164,6 +166,7 @@ const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
 // Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
 // connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
 const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
+const enduranceStore = createEnduranceStore({ file: path.join(DATA, 'endurance.sqlite') });
 
 const dbFile = path.join(DATA, 'db.json');
 // Every account, passkey and invite. Only a missing file starts empty: an unreadable one (a write
@@ -2497,14 +2500,14 @@ function oauthRoutes() {
       const opts = { issuer: OAUTH_ORIGIN, resource: MCP_RESOURCE };
       if (oauth.isCimdId(q.get('client_id'))) {
         const c = await oauth.resolveCimd(q.get('client_id'), { lookup: CIMD_LOOKUP });
-        if (!c.ok) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('openGym could not start this sign-in: ' + c.error); }
+        if (!c.ok) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('openUltra could not start this sign-in: ' + c.error); }
         opts.client = c.client;
       }
       const r = oauth.startAuthorize(db, q, oauthPending, Date.now(), opts);
       if (r.ok) return redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${r.request.id}`);
       if (r.redirect) return redirectTo(res, r.redirect);
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end('openGym could not start this sign-in: ' + r.error);
+      res.end('openUltra could not start this sign-in: ' + r.error);
     },
     'GET /api/oauth/request': async (req, res) => {
       const user = readSession(req);
@@ -3645,6 +3648,9 @@ const routes = {
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
   // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
   ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: ORIGIN }),
+
+  /* ---------- endurance activities and training ---------- */
+  ...enduranceRoutes({ json, readBody, readSession, store: enduranceStore, integrations, audit }),
 
   /* ---------- trainers, gym leads, studios ---------- */
   // trainers/routes.js. Every decision about another profile is permissions.js; with TRAINERS

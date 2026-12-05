@@ -104,9 +104,16 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
 
   // What a person may do per minute: connect, change and test.
   const userActs = createBuckets({ now });
+  const importActs = createBuckets({ now });
   const userLimit = (uid, what) => {
     const wait = userActs.take(what + ':' + uid, what === 'test' ? { capacity: 6, refillMs: 10_000 } : { capacity: 20, refillMs: 3000 });
     if (wait) throw Object.assign(new Error('slow down a little'), { status: 429, code: 'rate', retryAfter: Math.ceil(wait / 1000) });
+  };
+  const importLimit = uid => {
+    const globalWait = importActs.take('strava:global', { capacity: 80, refillMs: 11_250 });
+    const userWait = importActs.take('strava:user:' + uid, { capacity: 5, refillMs: 60_000 });
+    const wait = Math.max(globalWait, userWait);
+    if (wait) throw Object.assign(new Error('Strava import is rate limited. Try again shortly.'), { status: 429, code: 'rate', retryAfter: Math.ceil(wait / 1000) });
   };
 
   function settle(uid, id, ev, res, final) {
@@ -244,6 +251,25 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       store.update(uid, id, r => { if (r.status === 'attention') { r.status = 'ok'; r.failures = 0; } });
       await outbox.run();
       return { requeued: n, connection: view(uid, store.get(uid, id)) };
+    },
+
+    async importStrava(uid, { days = 90, before = null } = {}) {
+      if (!active) off();
+      const p = providers.strava;
+      if (!p?.importActivities) fail(404, 'Strava import is not enabled on this server', 'off');
+      const rec = store.list(uid).find(item => item.provider === 'strava');
+      if (!rec) fail(409, 'Connect Strava first in Settings → Integrations.', 'connect');
+      importLimit(uid);
+      return p.importActivities(
+        name => store.reveal(uid, rec, name),
+        {
+          days: Math.max(1, Math.min(365, Math.trunc(Number(days) || 90))),
+          before: before == null ? null : Math.max(1, Math.trunc(Number(before))),
+          reseal: map => store.update(uid, rec.id, current => {
+            for (const [name, value] of Object.entries(map)) current.secrets[name] = store.seal(uid, rec.id, name, value);
+          })
+        }
+      );
     },
 
     log(uid, id) {

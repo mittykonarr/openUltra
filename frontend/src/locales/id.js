@@ -1,5 +1,8 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
+import ENDURANCE_FALLBACK from '../lib/endurance-locale-fallback.js'
+
 export default {
+  ...ENDURANCE_FALLBACK,
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Guncang ponselmu di bulan Desember dan saljunya mengamuk, seperti di bola salju.",

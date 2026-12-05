@@ -1,17 +1,17 @@
-# openGym HTTP API: hand-written OpenAPI 3.1 spec.
+# openUltra HTTP API: hand-written OpenAPI 3.1 spec.
 # Source of truth: api/server.js (a single framework-free Node file). Every route the
 # server registers is documented here; if you add a route there, add it here too.
-# Browsable version: https://opengym.ch/api.html
+# Browsable version: https://github.com/mittykonarr/openUltra/blob/main/website/api.html
 openapi: 3.1.0
 
 info:
-  title: openGym API
+  title: openUltra API
   version: 1.4.6
-  summary: Passkey (WebAuthn) auth + per-user state storage for openGym
+  summary: Passkey (WebAuthn) auth, per-user state, and endurance activity storage for openUltra
   description: |
-    The backend of [openGym](https://opengym.ch), a free, open-source
-    gym & body-weight tracker. A plain Node server, no framework, JSON-file storage,
-    HMAC-signed session cookies.
+    The backend of [openUltra](https://github.com/mittykonarr/openUltra), a self-hosted endurance
+    and running tracker. A plain Node server, no framework, per-user JSON state and a versioned
+    SQLite database for endurance activities, with HMAC-signed session cookies.
 
     ### Authentication
     Sign-in is by **passkey** (WebAuthn, via `@simplewebauthn/server`). A successful
@@ -135,13 +135,13 @@ info:
     name: AGPL-3.0-or-later
     identifier: AGPL-3.0-or-later
   contact:
-    name: openGym
-    url: https://gitlab.com/DuarteSantos8/opengym
+    name: openUltra maintainers
+    url: https://github.com/mittykonarr/openUltra
 
 servers:
   - url: /
-    description: Same origin as the openGym web app (the normal deployment)
-  - url: https://opengym.example.com
+    description: Same origin as the openUltra web app (the normal deployment)
+  - url: https://openultra.example.com
     description: Your self-hosted instance
 
 tags:
@@ -215,6 +215,10 @@ tags:
       Settings → Integrations: outbound webhooks now, more providers later. Off unless the
       server runs with `INTEGRATIONS` (e.g. `INTEGRATIONS=webhook`); then a profile can add
       its own connections. Secrets are sealed at rest and shown once. See docs/INTEGRATIONS.md.
+  - name: endurance
+    description: >-
+      Profile-scoped multi-sport activities and training summaries. Activity records use a
+      separate versioned SQLite database and do not alter the existing synced profile JSON.
 
 security:
   - cookieAuth: []
@@ -3543,8 +3547,126 @@ paths:
                         msg: { type: string, maxLength: 160 }
                   queued: { type: integer }
                   failed: { type: integer }
+
+  /api/endurance/activities:
+    get:
+      tags: [endurance]
+      operationId: listEnduranceActivities
+      summary: List the caller's endurance activities
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        '200':
+          description: The newest activities first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activities:
+                    type: array
+                    items: { $ref: '#/components/schemas/EnduranceActivity' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/IntegrationsOff' }
+    post:
+      tags: [endurance]
+      operationId: saveEnduranceActivity
+      summary: Add or update an imported activity
+      description: An existing `(source, sourceId)` record for this profile is updated in place, making provider retries idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity]
+              properties:
+                activity: { $ref: '#/components/schemas/EnduranceActivityInput' }
+      responses:
+        '200': { description: Existing imported activity updated. }
+        '201': { description: New activity saved. }
+        '400': { description: Invalid activity data. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/endurance/summary:
+    get:
+      tags: [endurance]
+      operationId: enduranceSummary
+      summary: Aggregate recent activity volume
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 90 } }
+      responses:
+        '200':
+          description: Per-profile totals, sport totals, and UTC Monday-based weekly totals.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days: { type: integer }
+                  totals:
+                    type: object
+                    properties:
+                      activities: { type: integer }
+                      durationSeconds: { type: number }
+                      distanceMeters: { type: number }
+                  bySport: { type: array, items: { type: object } }
+                  weekly: { type: array, items: { type: object } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/endurance/strava/import:
+    post:
+      tags: [endurance]
+      operationId: importStravaActivities
+      summary: Import recent activities from the caller's connected Strava account
+      description: Imports up to 100 activities per request, deduplicated by Strava activity ID. Requires an enabled Strava integration and activity:read_all consent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days: { type: integer, minimum: 1, maximum: 365, default: 90 }
+                before: { type: integer, minimum: 1, description: Unix timestamp cursor returned when hasMore is true. }
+      responses:
+        '200':
+          description: The number of new and updated activities, with a cursor for older results.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported: { type: integer }
+                  created: { type: integer }
+                  updated: { type: integer }
+                  hasMore: { type: boolean }
+                  nextBefore: { type: integer, nullable: true }
+        '400': { description: Invalid import range or cursor. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: Connect Strava before importing. }
+        '429': { description: Strava import rate limit reached. }
+        '502': { description: Strava could not provide a valid activity page. }
+
+  /api/endurance/activities/delete:
+    post:
+      tags: [endurance]
+      operationId: deleteEnduranceActivity
+      summary: Delete one activity owned by the caller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string, maxLength: 80 }
+      responses:
+        '200': { description: Activity deleted. }
+        '400': { description: Activity id is required. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such activity in the caller's profile. }
 
   /api/activity:
     post:
@@ -6218,6 +6340,83 @@ components:
           example: { error: "that code is wrong, used or expired", code: "link-invalid" }
 
   schemas:
+    EnduranceActivityInput:
+      type: object
+      required: [sport, startedAt, durationSeconds]
+      properties:
+        source: { type: string, enum: [manual, strava, strava_archive, garmin_connect, health_connect, apple_health, fit_file, gpx_file, tcx_file] }
+        sourceId: { type: ['string', 'null'], maxLength: 200 }
+        sport: { type: string, enum: [run, ride, swim, walk, hike, row, other] }
+        name: { type: string, maxLength: 120 }
+        startedAt: { type: string, format: date-time }
+        durationSeconds: { type: number, minimum: 0, maximum: 172800 }
+        distanceMeters: { type: ['number', 'null'], minimum: 0, maximum: 500000 }
+        elevationGainMeters: { type: ['number', 'null'], minimum: 0, maximum: 100000 }
+        avgHeartRate: { type: ['number', 'null'], minimum: 25, maximum: 250 }
+        maxHeartRate: { type: ['number', 'null'], minimum: 25, maximum: 250 }
+        notes: { type: string, maxLength: 2000 }
+        analysis:
+          type: object
+          description: Route-derived splits, best efforts, and source-provided laps, when available.
+          properties:
+            splits:
+              type: array
+              maxItems: 500
+              items:
+                type: object
+                required: [km, durationSeconds, paceSecondsPerKm]
+                properties:
+                  km: { type: integer, minimum: 1, maximum: 500 }
+                  durationSeconds: { type: number, minimum: 0, maximum: 172800 }
+                  paceSecondsPerKm: { type: number, minimum: 0, maximum: 172800 }
+            bestEfforts:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                required: [label, distanceMeters, durationSeconds]
+                properties:
+                  label: { type: string, enum: ['1 km', '5 km', '10 km', 'Half marathon', 'Marathon'] }
+                  distanceMeters: { type: number, minimum: 1, maximum: 500000 }
+                  durationSeconds: { type: number, minimum: 0, maximum: 172800 }
+            laps:
+              type: array
+              maxItems: 500
+              items:
+                type: object
+                required: [number]
+                properties:
+                  number: { type: integer, minimum: 1, maximum: 500 }
+                  durationSeconds: { type: number, minimum: 0.1, maximum: 172800 }
+                  distanceMeters: { type: number, minimum: 0.1, maximum: 500000 }
+                  paceSecondsPerKm: { type: number, minimum: 0.1, maximum: 172800 }
+                  avgHeartRate: { type: number, minimum: 25, maximum: 250 }
+                  maxHeartRate: { type: number, minimum: 25, maximum: 250 }
+        track:
+          type: array
+          maxItems: 20000
+          items:
+            type: object
+            required: [lat, lon]
+            properties:
+              lat: { type: number, minimum: -90, maximum: 90 }
+              lon: { type: number, minimum: -180, maximum: 180 }
+              ele: { type: number, minimum: -500, maximum: 10000 }
+              time:
+                oneOf:
+                  - { type: string, format: date-time }
+                  - { type: integer, description: Epoch ms. }
+              segment: { type: integer, minimum: 1, maximum: 20000, description: GPX track segment index, omitted for the first segment. }
+    EnduranceActivity:
+      allOf:
+        - $ref: '#/components/schemas/EnduranceActivityInput'
+        - type: object
+          required: [id, sourceId, createdAt, updatedAt]
+          properties:
+            id: { type: string }
+            sourceId: { type: ['string', 'null'] }
+            createdAt: { type: integer, description: Epoch ms. }
+            updatedAt: { type: integer, description: Epoch ms. }
     IntegrationEvent:
       type: string
       enum: [workout.started, workout.finished, workout.pr, weighin.logged]

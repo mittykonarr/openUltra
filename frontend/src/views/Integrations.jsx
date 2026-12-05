@@ -497,7 +497,7 @@ function WebhookDetail({ close, conn: initial, server, toast }) {
 
 const STRAVA_ERRORS = {
   denied: 'Strava was not given access. Nothing was connected.',
-  scope: 'Strava has to be allowed to upload activities. Connect again and leave that box ticked.',
+  scope: 'Strava has to be allowed to read and upload activities. Connect again and leave those boxes ticked.',
   state: 'That sign-in took too long or came from somewhere else. Start again from here.',
   signin: 'Sign in to your server first, then connect Strava.',
   off: 'Strava is off on this server.',

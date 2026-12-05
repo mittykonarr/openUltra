@@ -17,6 +17,7 @@ import { Button, Stepper } from './ui.jsx'
 const SOURCE_LINE = {
   hc: 'From Health Connect',
   ah: 'From Apple Health',
+  garmin: 'From Garmin Connect',
   import: 'From an import',
   or: 'From openRunning',
 }

@@ -1,51 +1,43 @@
-<div align="center">
+# openUltra
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-light.png">
-  <img src="assets/readme/hero-dark.png" alt="openGym: the gym tracker you host yourself" width="100%">
-</picture>
-</p>
+**A self-hosted endurance training app with a focus on running.**
 
-<a href="https://discord.gg/e62jY6fwVb"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Finvites%2Fe62jY6fwVb%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Discord&logo=discord&logoColor=white&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Discord"></a>
-<a href="https://github.com/DuarteSantos8/openGym/stargazers"><img src="https://img.shields.io/github/stars/DuarteSantos8/openGym?logo=github&logoColor=white&label=stars&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Stars"></a>
-<a href="https://github.com/DuarteSantos8/openGym/releases"><img src="https://img.shields.io/github/v/release/DuarteSantos8/openGym?label=release&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Release"></a>
-<a href="https://github.com/DuarteSantos8/openGym/releases"><img src="https://img.shields.io/github/downloads/DuarteSantos8/openGym/total?label=downloads&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Downloads"></a>
-<a href="https://github.com/DuarteSantos8/openGym/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/DuarteSantos8/openGym/test.yml?branch=main&label=tests&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Tests"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-a3e635?style=flat-square&labelColor=0c0e12&color=a3e635" alt="AGPL-3.0"></a>
+openUltra is an independent fork of [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym).
+It keeps the original app's accounts, offline-first PWA, health tracking, AI Coach, and strength
+training tools for people who still want them, while adding endurance activity tracking and analysis.
+No upstream source is modified.
 
-<a href="https://apps.apple.com/app/id6822275400"><img src="website/app-store-badge.svg" alt="Download on the App Store" height="40"></a>
-<a href="https://github.com/DuarteSantos8/openGym/releases/latest"><img src="assets/readme/badge-android.svg" alt="Download the Android APK" height="40"></a>
-<a href="docs/SELF_HOSTING.md"><img src="assets/readme/badge-selfhost.svg" alt="Self-host with Docker" height="40"></a>
+The endurance foundation includes a multi-sport activity log, per-user storage, weekly summaries,
+manual entry, GPX/TCX/FIT imports, and Strava activity import. Route analysis includes previews,
+kilometre splits, and best efforts. A running plan builder creates dated 5K-to-marathon schedules
+from a recent or manually entered weekly baseline, tracks adherence against completed runs, and can
+conservatively adjust upcoming mileage after a missed week. Quality sessions include phase-specific
+interval prescriptions and can be downloaded as FIT workout files for manual transfer. Optional session-effort ratings power
+an explainable minutes × perceived-effort load trend; the existing Daily form can add self-reported
+readiness context. Automatic Garmin sync/push is not implemented pending confirmation of Garmin's
+published API contract and multi-user access terms. Local FIT activity import and per-session FIT
+workout download are available now; richer load modeling remains planned.
 
-<a href="https://trendshift.io/repositories/88268?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-88268" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/88268" alt="DuarteSantos8%2FopenGym | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/88268?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-88268" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/88268/weekly?language=JavaScript" alt="DuarteSantos8%2FopenGym | Trendshift" width="250" height="55"/></a>
-
-[Website](https://opengym.ch) · [Live demo](https://opengym.ch/demo/) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
-
-<a href="https://buymeacoffee.com/duartesantos"><img src="assets/readme/badge-coffee.svg" alt="Buy me a coffee" height="40"></a>
-<a href="https://ko-fi.com/opengym"><img src="assets/readme/badge-kofi.svg" alt="Support openGym on Ko-fi" height="40"></a>
-
-</div>
-
-## Why openGym
+## Why openUltra
 
 Most workout apps keep your data on their servers, push you towards a subscription, or vanish
-when the company does. openGym runs on your own box, keeps your data in a folder you control, and
-is yours to fork. It still behaves like a modern app: installable on the home screen, passkey
+when the company does. openUltra runs on your own box, keeps your data in a folder you control, and
+is yours to fork. It stays modern: installable on the home screen, passkey
 sign-in, works offline, syncs between your phone and your laptop.
 
 No account on someone else's server, no subscription, no ads, no telemetry. One
-`docker compose up` and it's running.
+`docker compose up -d --build` and it's running.
 
-The [in-browser demo](https://opengym.ch/demo/) is the real app with example data,
-if you want to try it before installing anything.
+There is no hosted openUltra demo yet; run the Docker setup to try it.
 
 ## Features
 
 **Planning**
 
+- Running plans for 5K, 10K, half marathon and marathon goals, with base, build, recovery and taper
+  weeks, weekly mileage, scheduled easy/quality/long runs, and adherence against logged runs.
+  Baseline-based mileage changes are explained and conservative; missed distance is never added
+  back later.
 - A routine per weekday over a library of **over 5,600 exercises** with animated demos, searchable and
   browsable by muscle on a body map. Filter by the equipment you own.
 - Four starter plans (Push/Pull/Legs, Upper/Lower, Full Body, 5×5) that load as ordinary,
@@ -83,6 +75,12 @@ if you want to try it before installing anything.
 
 **Progress**
 
+- Endurance activity totals and weekly trends, running pace, GPX/TCX/FIT and Strava imports, route
+  previews, splits and best efforts, plus planned-versus-completed adherence for running plans.
+- Session-RPE load trends and optional Daily form context, shown separately and described as
+  self-reported training signals rather than medical readiness scores.
+- Phase-aware interval prescriptions, six-week rated-load history with activity-rating coverage,
+  and per-session FIT workout downloads for manual transfer.
 - Progression rules per routine or per exercise: linear, Greyskull LP, double progression through a
   visible rep range, triple progression (reps, then sets, then load), or adding time. Each target explains why it is that number; missed reps never
   add load, stalls trigger a deload.
@@ -111,7 +109,7 @@ if you want to try it before installing anything.
 
 **On the phone and the wrist**
 
-- Apps for iPhone, iPad and Android that work on their own (no server, no account) or connected to
+- The inherited iPhone, iPad and Android app sources work on their own (no server, no account) or connected to
   yours. Rest timer in the notification shade, reminders, and Health Connect or Apple Health in both
   directions: workouts go out, weigh-ins and heart rate per set come back in.
 - A gym reminder, off by default: walk into one of your gyms and the phone nudges you to hit
@@ -121,6 +119,9 @@ if you want to try it before installing anything.
   complications. No watch? AirPods Pro 3 do the heart rate on iOS 26.
 - Widgets and a Live Activity on the iPhone: log a set, skip the rest or jump to the next exercise
   from the Lock Screen without opening the app.
+
+The Docker deployment serves the PWA. Native app source is preserved, but openUltra does not yet
+publish signed native packages.
 
 **Only what you use**
 
@@ -147,11 +148,10 @@ The full list of what changed release by release is in the [changelog](CHANGELOG
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 ```bash
-git clone https://github.com/DuarteSantos8/openGym
-cd openGym
+git clone https://github.com/mittykonarr/openUltra
+cd openUltra
 cp .env.example .env
-docker compose pull      # prebuilt images, amd64 + arm64 (skip this to build from source)
-docker compose up -d
+docker compose up -d --build
 ```
 
 Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are
@@ -163,10 +163,8 @@ Traefik and nginx, and there are separate guides for
 [HTTPS on a LAN](docs/SELF_HOSTING_HTTPS.md), [a Mac with Tailscale](docs/SELF_HOSTING_MAC.md) and [Kubernetes](docs/SELF_HOSTING_KUBERNETES.md).
 
 > [!NOTE]
-> Images are published from the same tag to `ghcr.io/duartesantos8/opengym-{api,web}`
-> (what `docker-compose.yml` pulls) and `registry.gitlab.com/duartesantos8/opengym/{api,web}`. Swap
-> the `image:` lines if you prefer GitLab's registry, or run `docker compose up -d --build` to build
-> locally. Either way you don't need Node on the host.
+> This fork builds the Docker images from source; no openGym upstream images are pulled. You do not
+> need Node installed on the host.
 
 <details>
 <summary><b>Configuration reference</b> (all through <code>.env</code>)</summary>
@@ -179,7 +177,7 @@ Traefik and nginx, and there are separate guides for
 | `NGINX_PORT` | Port the web container listens on inside the container | `80` |
 | `BACKEND` | Name of the API service that `/api` is proxied to | `api` |
 | `PORT` | Port the API listens on; the web container proxies to the same value | `3000` |
-| `RP_NAME` | Name shown in the passkey prompt | `openGym` |
+| `RP_NAME` | Name shown in the passkey prompt | `openUltra` |
 | `SESSION_DAYS` | How long a sign-in lasts, in days | `90` |
 | `ADMIN_UIDS` | User ids that get the admin dashboard, comma-separated | *(none)* |
 | `FIRST_USER_ADMIN` | `1`: the first profile created on an empty instance becomes its admin | *(off)* |
@@ -205,21 +203,10 @@ variable. The [self-hosting guide](docs/SELF_HOSTING.md) covers every option in 
 
 </details>
 
-## Phone app
+## Installable app
 
-The same codebase builds the phone apps with Capacitor. Use them on their own (everything stays on
-the phone, no account) or connect them to your server and sync.
-
-| | Get it |
-|---|---|
-| **iPhone and iPad**, with the **Apple Watch** app | The [App Store](https://apps.apple.com/app/id6822275400), in every App Store country |
-| **Android** | The signed APK from the [latest release](https://github.com/DuarteSantos8/openGym/releases/latest) or [opengym.ch](https://opengym.ch), in three sizes: **Standard** (`openGym-X.Y.Z.apk`, animations at 180 px, about 315 MB), **Plus** (`openGym-Plus-X.Y.Z.apk`, 240 px, about 424 MB) and **HD** (`openGym-HD-X.Y.Z.apk`, 360 px, about 760 MB). It updates itself and stays the kind you picked |
-| **Google Play** | In closed testing: Google wants 12 testers for 14 days before it lets everyone in. Join the [tester group](https://groups.google.com/g/opengym-testers/about), then [opt in](https://play.google.com/apps/testing/ch.duartesantos.opengym). It installs right over the APK and keeps your data |
-| **Wear OS watch** (beta) | Rides along with the Google Play test: once Google's watch review is done, "openGym Beta" shows up in the Play Store on your Galaxy Watch, Pixel Watch and friends. Details: [docs/WEAR_OS.md](docs/WEAR_OS.md) |
-
-Every APK sits next to its `.sha256`. The APK and the Play app share one signing key, so you can
-switch between them (or between Standard, Plus and HD) without losing data. Details, building it
-yourself and connecting to your server: [docs/MOBILE.md](docs/MOBILE.md).
+openUltra is served as a responsive PWA and can be installed from your browser on a phone or
+desktop. This fork does not publish standalone iOS, Android, or watch apps.
 
 ## How it works
 
@@ -243,7 +230,7 @@ frontend, sync, the exercise media and the watch.
 The training logic (progression rules, 1RM, how a logged session is read back) lives in pure
 functions under `frontend/src/lib/` with tests beside them. The HTTP API is documented as an
 OpenAPI spec in [`api/openapi.yaml`](api/openapi.yaml), browsable at
-[opengym.ch/api.html](https://opengym.ch/api.html).
+[`api/openapi.yaml`](api/openapi.yaml).
 
 ### How sync works
 
@@ -286,7 +273,7 @@ The [documentation index](docs/README.md) sorts every guide by who it's for. The
 |---|---|
 | Get a quick answer | [FAQ](docs/FAQ.md) |
 | Set up my own instance | [Self-hosting](docs/SELF_HOSTING.md) |
-| Use the Android or iPhone app | [Phone app](docs/MOBILE.md) |
+| Install the app | [Installable PWA](#installable-app) |
 | Bring my history from another app | [Importing data](docs/DATA_IMPORTS.md) |
 | Turn on the AI coach | [AI coach](docs/AI_COACH.md) |
 | Contribute code | [Contributing](CONTRIBUTING.md) |
@@ -294,94 +281,50 @@ The [documentation index](docs/README.md) sorts every guide by who it's for. The
 
 ## Roadmap
 
-A release roughly every one to two weeks, each one whatever has passed testing by then. The full
-plan is in [ROADMAP.md](ROADMAP.md), and the issues sit in the
-[GitHub milestones](https://github.com/DuarteSantos8/openGym/milestones).
+The fork's current direction is to preserve openGym's existing non-lifting capabilities while
+building the endurance product in phases:
 
-| Release | When | Theme |
-|---|---|---|
-| v1.4.0 | released Oct 2026 | A new exercise database with 5,632 exercises, plus two rounds of community work |
-| v1.4.1 | released Oct 2026 | Bug fixes for v1.4.0 |
-| v1.4.2 | released Oct 2026 | The App Store, the Apple Watch, widgets, three APK sizes |
-| v1.4.3 | released Oct 2026 | The Halloween and community release: gym reminder, health data read back, watch upgrades, CSV export |
-| v1.4.4 | released Nov 2026 | Programmes, a fresh look, Modules, a tour with tutorials, AirPods heart rate, kg or lb per exercise, the Google Play closed test and a Wear OS beta |
-| v1.4.5 | released Nov 2026 | The watch redesign on all three watches with one shared rest timer, Garmin in its store, circuits, a live widget, a Coach that acts, trainers and gyms, OIDC, a community library |
-| v1.4.6 | Dec 2026 | Google Play for everyone, F-Droid, Wear OS out of beta, set marks and calories from the watch, routine folders, the fixes waiting in review |
-| later | dates are guesses | The rest of the progression engine, accounts, skins, more integrations, database storage |
+1. Activity import and storage: manual, GPX/TCX/FIT, and Strava imports are available; direct
+   Garmin Connect integration remains planned.
+2. Analysis: route previews, splits, best efforts, weekly trends, session-RPE load, and optional
+   daily check-in context are available; richer lap/interval comparisons and load modeling remain.
+3. Coaching: running plans, adherence, cautious adaptation, phase-aware intervals, and per-session
+   FIT workout downloads are available; broader adaptive coaching and provider-supported workout
+   push remain planned.
+4. Delivery: Docker deployment, per-user storage, and regression coverage for inherited features
+   are in place; deployment and migration hardening continue with each phase.
 
 ## Community
 
 - **[Discord](https://discord.gg/e62jY6fwVb)** for release announcements, self-hosting help and
   quick back-and-forth. Usually the fastest way to get an answer.
-- **[Discussions](https://github.com/DuarteSantos8/openGym/discussions)** for questions and ideas
+- **[Discussions](https://github.com/mittykonarr/openUltra/discussions)** for questions and ideas
   you want the next person to find by searching.
-- **[Issues](https://github.com/DuarteSantos8/openGym/issues)** for reproducible bugs and agreed-on
+- **[Issues](https://github.com/mittykonarr/openUltra/issues)** for reproducible bugs and agreed-on
   work. Login trouble is almost always an `RP_ID`/`ORIGIN` mismatch; the
   [self-hosting guide](docs/SELF_HOSTING.md) covers it.
-- **[Pull requests](https://github.com/DuarteSantos8/openGym/pulls)** are welcome; start with
+- **[Pull requests](https://github.com/mittykonarr/openUltra/pulls)** are welcome; start with
   [CONTRIBUTING.md](CONTRIBUTING.md).
 
-<a href="https://github.com/DuarteSantos8/openGym/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=DuarteSantos8/openGym&max=60" alt="Contributors">
+<a href="https://github.com/mittykonarr/openUltra/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=mittykonarr/openUltra&max=60" alt="Contributors">
 </a>
 
 ### Where the code lives
 
-GitHub is the home of the project. [gitlab.com/DuarteSantos8/opengym](https://gitlab.com/DuarteSantos8/opengym)
-is a mirror, updated by a GitHub Actions workflow on every push to `main` and every release tag. It
-exists because its CI builds the multi-arch images and the SBOMs for its registry (the APKs are
-built and signed on the release machine and attached to the GitHub release). Nothing is merged there by hand. In the changelog, `!NN` refers to a GitLab merge request
-from the weeks in August and September 2026 when the project lived there.
+This repository is the openUltra fork. The upstream project remains at
+[DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym); changes here do not modify it.
 
-## How openGym is built
+## Development
 
-People have asked about this, so plainly: **openGym is developed with
-[Claude Code](https://claude.com/claude-code)**, Anthropic's coding agent. A large share of the
-code, tests and documentation is drafted in Claude Code sessions, and the repository carries a
-[`CLAUDE.md`](CLAUDE.md) with the project context those sessions start from.
-
-What that does and doesn't mean:
-
-- **A person decides and ships.** What goes in, what gets reviewed and merged, and every release
-  are the maintainer's call. Changes are tested on a staging instance and on real phones before
-  they are tagged.
-- **Tests hold the logic in place.** The training logic is covered by unit tests, and pull requests
-  run the frontend, API and MCP suites in CI. That is the guard against plausible-looking code
-  that is wrong, whoever or whatever wrote it.
-- **The app itself doesn't need an LLM.** Nothing in a default install calls an AI service. The AI
-  coach and the MCP server are opt-in, and the coach only talks to the provider you configure, with
-  your own key.
-
-Community pull requests are written by their authors, with whatever tools they like, and reviewed
-the same way.
-
-## Sponsors
-
-**[ElfHosted](https://store.elfhosted.com/product/opengym/?utm_source=opengym&utm_medium=github&utm_campaign=opengym-sponsor)** sponsors openGym. If you'd rather not run a server, ElfHosted
-runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS to set up, the AI coach is included with no API key needed, and updates and daily backups are handled for you. Try it with a $1, 7-day trial.
-
-Sponsoring keeps the lights on. It buys no say in what openGym does: nothing is held back for
-sponsors, and nothing ever will be.
-
-## Support
-
-openGym is free and stays free: AGPL, no paid tier, nothing held back for sponsors. If it replaced a
-paid tracker for you and you'd like to chip in, there's Buy Me a Coffee, Ko-fi and GitHub Sponsors
-(the app has the same three under Settings → About & updates, and on the iPhone a shortcut to
-leaving an App Store review). A star, a bug report or a pull request helps just as much.
-
-<a href="https://buymeacoffee.com/duartesantos" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" width="217">
-</a>
-<a href="https://ko-fi.com/opengym" target="_blank"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support openGym on Ko-fi" height="60"></a>
-
-[GitHub Sponsors](https://github.com/sponsors/DuarteSantos8)
-
-[![Star History Chart](https://api.star-history.com/svg?repos=duartesantos8/opengym&type=Date)](https://star-history.com/#DuarteSantos8/openGym&Date)
+The frontend is a React PWA, the API is a small Node service, and Docker Compose runs both behind
+one origin. Existing openGym capabilities remain available, including offline use, multi-user
+accounts, the AI Coach, health integrations, and strength training. The Coach and MCP server remain
+opt-in; a default install does not call an AI provider.
 
 ## License
 
-**openGym's own code** is licensed under the [GNU AGPL v3.0](LICENSE). You can self-host, use,
+**openUltra's code** is licensed under the [GNU AGPL v3.0](LICENSE). You can self-host, use,
 modify and share it; if you run a modified version as a network service, you have to offer that
 version's source under the same license.
 
@@ -392,8 +335,7 @@ version's source under the same license.
 > non-commercial fork may keep them unmodified with the notice; anything else needs your own licence
 > from gymvisual.com. The exercise text in `catalogue/` is openGym's and open to contributions.
 
-**Contributing:** pull requests are signed off once with the [Contributor License Agreement](CLA.md):
-you keep the copyright in your work, openGym may use and relicense it (so the app can stay in the
-App Store and Google Play long term), and every version released under the AGPL stays AGPL.
+**Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md) and preserve the original attribution and
+asset notices when modifying this fork.
 
 Full third-party notices, including the body-diagram geometry, are in [NOTICE.md](NOTICE.md).

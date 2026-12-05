@@ -38,6 +38,7 @@ const links = () => [...host.querySelectorAll('[data-stats-links] .lrow-t')].map
 describe('Stats More list', () => {
   it('drops a row switched off and keeps the rest', () => {
     mount()
+    expect(links()).toContain('Activities')
     expect(links()).toContain('Journal')
     const s = { ...mocks.S }; setLinkShown(s, 'journal', false); setLinkShown(s, 'tools', false)
     act(() => root.unmount()); host.remove()

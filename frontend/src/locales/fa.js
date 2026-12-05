@@ -1,5 +1,8 @@
 // Persian UI strings. Keys are the English source strings.
+import ENDURANCE_FALLBACK from '../lib/endurance-locale-fallback.js'
+
 export default {
+  ...ENDURANCE_FALLBACK,
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "در دسامبر گوشی‌ات را تکان بده تا برف دیوانه‌وار بچرخد، درست مثل گوی برفی.",

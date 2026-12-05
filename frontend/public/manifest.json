@@ -1,7 +1,7 @@
 {
-  "name": "openGym",
-  "short_name": "openGym",
-  "description": "Personal gym & body weight tracker",
+  "name": "openUltra",
+  "short_name": "openUltra",
+  "description": "Self-hosted endurance and running tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

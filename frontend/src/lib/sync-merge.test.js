@@ -77,6 +77,17 @@ describe('mergeStates', () => {
     expect(m2.routines.find(r => r.id === 'shared').name).toBe('from B')
   })
 
+  it('keeps the most recently edited endurance plan independently of unrelated profile changes', () => {
+    const planA = { id: 'plan-a', updatedAt: 300, sessions: [{ id: 's1', distanceKm: 8 }] }
+    const planB = { id: 'plan-a', updatedAt: 100, sessions: [{ id: 's1', distanceKm: 5 }] }
+    const newerProfileWithoutPlanEdit = base({ _ts: 500, endurancePlan: planB, bodyweight: [{ d: '2026-09-01', w: 80, t: 500 }] })
+    const planEdit = base({ _ts: 200, endurancePlan: planA })
+
+    expect(mergeStates(newerProfileWithoutPlanEdit, planEdit).endurancePlan).toEqual(planA)
+    expect(mergeStates(planEdit, newerProfileWithoutPlanEdit).endurancePlan).toEqual(planA)
+    expect(mergeStates(newerProfileWithoutPlanEdit, planEdit, { prefer: 'a' }).endurancePlan).toEqual(planB)
+  })
+
   it('bodyweight keeps the later-edited entry of a day, exWeights the larger weight, notes union', () => {
     const m = mergeStates(A(), B())
     expect(m.bodyweight.find(b => b.d === '2026-09-01')).toEqual({ d: '2026-09-01', w: 79, t: 20 })

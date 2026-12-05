@@ -97,6 +97,7 @@ export const DEF = {
   // a server document, a backup) keeps the green it always had; a new profile starts on the
   // brand's green instead (freshState, lib/accent.js NEW_ACCENT).
   theme: 'dark', accent: 'lime', body: 'male', targetW: null,
+  endurancePlan: null,
   // The weekly-rate corridor on the body-weight card (#759, lib/bodyweight.js rateCorridor).
   rateGoal: null,
   bodyweight: [], routines: [], week: {}, dayPlan: {},

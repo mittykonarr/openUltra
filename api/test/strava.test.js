@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { createIntegrations, OAUTH_STATE_MS } = await import('../integrations/index.js');
-const { activityFor, sportOf, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL } = await import('../integrations/providers/strava.js');
+const { activityFor, sportOf, decodePolyline, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL, ACTIVITIES_URL, SCOPE } = await import('../integrations/providers/strava.js');
 const { workoutPayload } = await import('../integrations/events.js');
 
 const SECRET = 'b'.repeat(64);
@@ -19,9 +19,9 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-strava-'));
 
 // A pretend Strava: the token endpoint and the activity endpoint, with switches for refusals.
 function strava() {
-  const s = { calls: [], activities: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201 };
+  const s = { calls: [], activities: [], records: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201 };
   s.fetchFn = async (url, { method, headers, body }) => {
-    const form = Object.fromEntries(new URLSearchParams(body));
+    const form = Object.fromEntries(new URLSearchParams(body || new URL(url).search));
     s.calls.push({ url, method, form, auth: headers.Authorization || null });
     const reply = (status, data) => ({ status, json: async () => data });
     if (url === TOKEN_URL) {
@@ -44,6 +44,12 @@ function strava() {
       s.activities.push(form);
       return reply(201, { id: s.activities.length });
     }
+    if (url.startsWith(ACTIVITIES_URL)) {
+      const tok = (headers.Authorization || '').replace('Bearer ', '');
+      if (!s.access.has(tok)) return reply(401, { message: 'Authorization Error' });
+      if (s.activityStatus !== 201) return reply(s.activityStatus, {});
+      return reply(200, s.records);
+    }
     return reply(404, {});
   };
   return s;
@@ -56,7 +62,7 @@ function hub(env = ENV, s = strava(), now = Date.now) {
 const stateOf = url => new URL(url).searchParams.get('state');
 async function connect(h, uid = 'u1') {
   const url = h.oauthStart(uid, 'strava', 'https://gym.example.com/api/integrations/oauth/callback');
-  return h.oauthFinish({ state: stateOf(url), code: 'good', scope: 'read,activity:write' }, uid);
+  return h.oauthFinish({ state: stateOf(url), code: 'good', scope: 'read,' + SCOPE }, uid);
 }
 // Finished "after connecting": a little in the future, which the hub takes up to a day ahead.
 const NOW = Date.now();
@@ -80,9 +86,9 @@ test('the sign-in: Strava’s page with our state, then the tokens sealed and th
   const url = new URL(h.oauthStart('u1', 'strava', 'https://gym.example.com/api/integrations/oauth/callback'));
   assert.equal(url.origin + url.pathname, AUTHORIZE_URL);
   assert.equal(url.searchParams.get('client_id'), '4242');
-  assert.equal(url.searchParams.get('scope'), 'activity:write');
+  assert.equal(url.searchParams.get('scope'), SCOPE);
   assert.equal(url.searchParams.get('redirect_uri'), 'https://gym.example.com/api/integrations/oauth/callback');
-  const out = await h.oauthFinish({ state: url.searchParams.get('state'), code: 'good', scope: 'read,activity:write' }, 'u1');
+  const out = await h.oauthFinish({ state: url.searchParams.get('state'), code: 'good', scope: 'read,' + SCOPE }, 'u1');
   assert.equal(out.uid, 'u1');
   assert.equal(out.connection.label, 'Ana Lift');
   assert.equal(out.connection.info.strength, 'off');
@@ -96,16 +102,16 @@ test('the state: bound to its profile, its ten minutes and one use; the scope ha
   const { h } = hub(ENV, strava(), () => clock);
   const cb = 'https://gym.example.com/api/integrations/oauth/callback';
   const st = stateOf(h.oauthStart('u1', 'strava', cb));
-  await assert.rejects(h.oauthFinish({ state: st, code: 'good', scope: 'activity:write' }, 'u2'), e => e.status === 403);
-  await assert.rejects(h.oauthFinish({ state: st.slice(0, -2) + 'xx', code: 'good', scope: 'activity:write' }, 'u1'), e => e.code === 'state');
-  const ok = await h.oauthFinish({ state: st, code: 'good', scope: 'activity:write' }, null);   // no cookie: the state names the profile
+  await assert.rejects(h.oauthFinish({ state: st, code: 'good', scope: SCOPE }, 'u2'), e => e.status === 403);
+  await assert.rejects(h.oauthFinish({ state: st.slice(0, -2) + 'xx', code: 'good', scope: SCOPE }, 'u1'), e => e.code === 'state');
+  const ok = await h.oauthFinish({ state: st, code: 'good', scope: SCOPE }, null);   // no cookie: the state names the profile
   assert.equal(ok.uid, 'u1');
-  await assert.rejects(h.oauthFinish({ state: st, code: 'good', scope: 'activity:write' }, 'u1'), e => /used/.test(e.message), 'once');
+  await assert.rejects(h.oauthFinish({ state: st, code: 'good', scope: SCOPE }, 'u1'), e => /used/.test(e.message), 'once');
   const late = stateOf(h.oauthStart('u1', 'strava', cb));
   clock += OAUTH_STATE_MS + 1;
-  await assert.rejects(h.oauthFinish({ state: late, code: 'good', scope: 'activity:write' }, 'u1'), e => e.code === 'state');
+  await assert.rejects(h.oauthFinish({ state: late, code: 'good', scope: SCOPE }, 'u1'), e => e.code === 'state');
   const noScope = stateOf(h.oauthStart('u1', 'strava', cb));
-  await assert.rejects(h.oauthFinish({ state: noScope, code: 'good', scope: 'read' }, 'u1'), e => e.code === 'scope');
+  await assert.rejects(h.oauthFinish({ state: noScope, code: 'good', scope: 'activity:write' }, 'u1'), e => e.code === 'scope');
   const denied = stateOf(h.oauthStart('u1', 'strava', cb));
   await assert.rejects(h.oauthFinish({ state: denied, error: 'access_denied' }, 'u1'), e => e.code === 'denied');
   // a second sign-in replaces the first
@@ -181,4 +187,50 @@ test('Send test checks the sign-in without posting an activity', async () => {
   const r = await h.test('u1', connection.id);
   assert.equal(r.ok, true);
   assert.equal(s.activities.length, 0);
+});
+
+test('import recent Strava activities with route, heart rate, deduplication, and pagination cursor', async () => {
+  const { h, s } = hub();
+  await assert.rejects(h.importStrava('u1'), e => e.code === 'connect');
+  await connect(h);
+  const start = new Date(Date.now() - 3_600_000).toISOString();
+  const route = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+  s.records = [{
+    id: 9123, name: 'Morning run', sport_type: 'Run', start_date: start, elapsed_time: 1800,
+    moving_time: 1750, distance: 5000, total_elevation_gain: 42, average_heartrate: 145,
+    max_heartrate: 171, map: { summary_polyline: route }
+  }];
+  const batch = await h.importStrava('u1', { days: 30 });
+  assert.equal(batch.activities.length, 1);
+  assert.equal(batch.activities[0].source, 'strava');
+  assert.equal(batch.activities[0].sourceId, '9123');
+  assert.equal(batch.activities[0].sport, 'run');
+  assert.equal(batch.activities[0].distanceMeters, 5000);
+  assert.equal(batch.activities[0].avgHeartRate, 145);
+  assert.deepEqual(batch.activities[0].track[0], { lat: 38.5, lon: -120.2 });
+  assert.equal(batch.hasMore, false);
+  const request = s.calls.find(call => call.url.startsWith(ACTIVITIES_URL));
+  assert.equal(request.method, 'GET');
+  assert.equal(request.form.per_page, '100');
+  assert.equal(request.form.after, String(Math.floor(Date.now() / 1000) - 30 * 86_400));
+  assert.equal(decodePolyline(route).length, 3);
+
+  s.access.clear();
+  await h.importStrava('u1', { days: 30 });
+  assert.ok(s.calls.some(call => call.url === TOKEN_URL && call.form.grant_type === 'refresh_token'));
+  s.activityStatus = 403;
+  await assert.rejects(h.importStrava('u1', { days: 30 }), error => error.code === 'scope' && error.status === 403);
+  s.activityStatus = 201;
+
+  s.records = Array.from({ length: 100 }, (_, index) => ({
+    id: 20_000 + index, name: 'Run', sport_type: 'Run',
+    start_date: new Date(Date.now() - 3_600_000 - index * 1000).toISOString(),
+    elapsed_time: 1800, distance: 5000
+  }));
+  const page = await h.importStrava('u1', { days: 30 });
+  assert.equal(page.hasMore, true);
+  assert.equal(page.activities.length, 100);
+  assert.ok(page.nextBefore > 0);
+  const next = await h.importStrava('u1', { days: 30, before: page.nextBefore });
+  assert.equal(s.calls.filter(call => call.url.startsWith(ACTIVITIES_URL)).at(-1).form.before, String(page.nextBefore));
 });

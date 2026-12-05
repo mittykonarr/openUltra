@@ -13,6 +13,8 @@ const at = (iso, h = 18) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00
 describe('activities: the stored entry', () => {
   it('reads a clean entry and drops broken ones', () => {
     expect(readActivity({ d: '2026-11-02', sport: 'run', min: 42.4, km: 8.123, src: 'hc' })).toEqual({ d: '2026-11-02', sport: 'run', min: 42, km: 8.12, src: 'hc' })
+    expect(readActivity({ d: '2026-11-02', sport: 'run', min: 42, perceivedExertion: 8 })).toMatchObject({ perceivedExertion: 8 })
+    expect(readActivity({ d: '2026-11-02', sport: 'run', min: 42, perceivedExertion: 11 })).not.toHaveProperty('perceivedExertion')
     expect(readActivity({ d: '2026-11-02', sport: 'quidditch', min: 30 }).sport).toBe('other')
     expect(readActivity({ d: '2026-11-02', sport: 'run', min: 0 })).toBe(null)
     expect(readActivity({ d: 'yesterday', sport: 'run', min: 30 })).toBe(null)

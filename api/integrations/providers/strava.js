@@ -1,6 +1,6 @@
 /* Strava (#478, idea by @workhardbekind): finished workouts go up to Strava as activities, cardio
  * as what it was (a run, a ride, a row) and, when the person switches it on, strength sessions as
- * Weight Training. Upload only: nothing is read back from Strava.
+ * Weight Training. The signed-in athlete can also explicitly import recent activity summaries.
  *
  * Strava gives one API application per Strava account and wants every self-hoster to register
  * their own (https://www.strava.com/settings/api), so this is off unless the admin sets
@@ -12,17 +12,18 @@
  *   - Disconnect forgets the tokens here and never calls /oauth/deauthorize, which would end the
  *     app's access for that athlete everywhere
  *
- * The OAuth exchange (code → tokens) and the refresh go to www.strava.com; the upload is
- * POST /api/v3/activities (a manual activity: name, sport type, start, length, distance, a
- * description with every exercise and its sets). Tokens are sealed by the hub (crypto.js).
+ * The OAuth exchange (code → tokens), refresh, upload, and activity import go to www.strava.com.
+ * Tokens are sealed by the hub (crypto.js).
  * `fetchFn` is the network, injectable for the tests: (url, { method, headers, body }) →
  * { status, json() }. */
 
 export const AUTHORIZE_URL = 'https://www.strava.com/oauth/authorize';
 export const TOKEN_URL = 'https://www.strava.com/oauth/token';
 export const ACTIVITY_URL = 'https://www.strava.com/api/v3/activities';
-export const SCOPE = 'activity:write';
+export const ACTIVITIES_URL = 'https://www.strava.com/api/v3/athlete/activities';
+export const SCOPE = 'activity:read_all,activity:write';
 const TIMEOUT_MS = 15_000;
+const MAX_IMPORT_ROUTE_POINTS = 1000;
 // Strava's own limits are 100 requests per 15 minutes and 1000 a day per application; the
 // instance stays well under them, a profile further still.
 const RATE = { capacity: 60, refillMs: 15_000 };
@@ -125,6 +126,62 @@ async function authed(fetchFn, url, token, body) {
     return { status: r.status, data, ms: Date.now() - t0 };
   } finally { clearTimeout(tm); }
 }
+async function authedGet(fetchFn, url, token) {
+  const ctrl = new AbortController();
+  const tm = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  tm.unref?.();
+  const t0 = Date.now();
+  try {
+    const r = await fetchFn(url, { method: 'GET', headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, signal: ctrl.signal });
+    let data = null;
+    try { data = await r.json(); } catch { /* no body */ }
+    return { status: r.status, data, ms: Date.now() - t0 };
+  } finally { clearTimeout(tm); }
+}
+
+export function decodePolyline(encoded) {
+  if (typeof encoded !== 'string' || encoded.length > 300_000) throw new Error('Strava returned an invalid route.');
+  const points = [];
+  let index = 0, lat = 0, lon = 0;
+  const read = () => {
+    let result = 0, shift = 0, value;
+    do {
+      if (index >= encoded.length || shift > 30) throw new Error('Strava returned an invalid route.');
+      value = encoded.charCodeAt(index++) - 63;
+      if (value < 0 || value > 63) throw new Error('Strava returned an invalid route.');
+      result |= (value & 0x1f) << shift;
+      shift += 5;
+    } while (value >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (index < encoded.length) {
+    lat += read();
+    lon += read();
+    if (points.length >= 20_000) throw new Error('Strava returned an oversized route.');
+    const point = { lat: lat / 1e5, lon: lon / 1e5 };
+    if (point.lat < -90 || point.lat > 90 || point.lon < -180 || point.lon > 180) throw new Error('Strava returned an invalid route.');
+    points.push(point);
+  }
+  return points;
+}
+
+function compactTrack(track) {
+  if (track.length <= MAX_IMPORT_ROUTE_POINTS) return track;
+  return Array.from({ length: MAX_IMPORT_ROUTE_POINTS }, (_, index) => {
+    const sourceIndex = Math.round(index * (track.length - 1) / (MAX_IMPORT_ROUTE_POINTS - 1));
+    return track[sourceIndex];
+  });
+}
+
+const stravaSport = type => {
+  if (['Run', 'TrailRun', 'VirtualRun'].includes(type)) return 'run';
+  if (['Ride', 'VirtualRide', 'EBikeRide', 'MountainBikeRide', 'GravelRide'].includes(type)) return 'ride';
+  if (type === 'Swim') return 'swim';
+  if (type === 'Walk') return 'walk';
+  if (type === 'Hike') return 'hike';
+  if (['Rowing', 'VirtualRow'].includes(type)) return 'row';
+  return 'other';
+};
 
 export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, now = Date.now } = {}) {
   const clientId = String(env.STRAVA_CLIENT_ID || '').trim();
@@ -176,7 +233,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
       const fail = (status, code, message) => { throw Object.assign(new Error(message), { status, code }); };
       if (query.error) fail(400, 'denied', 'Strava was not given access.');
       const granted = String(query.scope || '').split(/[\s,]+/);
-      if (!granted.includes(SCOPE)) fail(400, 'scope', 'Strava has to be allowed to upload activities. Connect again and leave that box ticked.');
+      if (!SCOPE.split(',').every(scope => granted.includes(scope))) fail(400, 'scope', 'Strava has to be allowed to read and upload activities. Connect again and leave those boxes ticked.');
       if (!query.code) fail(400, 'code', 'Strava sent no code back.');
       let r;
       try { r = await call(fetchFn, TOKEN_URL, { client_id: clientId, client_secret: clientSecret, code: String(query.code).slice(0, 200), grant_type: 'authorization_code' }); }
@@ -234,6 +291,77 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
       if (res.status >= 500) return { ok: false, retry: true, status: res.status, code: 'http', msg: `Strava answered ${res.status}.` };
       if (res.status === 403 || res.status === 401) return { ok: false, retry: false, gone: true, status: res.status, code: 'reconnect', msg: 'Reconnect Strava: it no longer lets openGym upload.' };
       return { ok: false, retry: false, status: res.status, code: 'http', msg: `Strava refused the activity (${res.status}).` };
+    },
+
+    async importActivities(reveal, { reseal = () => {}, days = 90, before = null } = {}) {
+      const readScopeError = () => Object.assign(new Error('Reconnect Strava and allow access to read your activities.'), { status: 403, code: 'scope' });
+      let token = reveal('access');
+      if (!token || Number(reveal('expires')) - now() < 120_000) {
+        const renewed = await refresh(reveal, reseal);
+        if (renewed.error) throw Object.assign(new Error(renewed.error.msg), {
+          status: renewed.error.gone ? 409 : 502,
+          code: renewed.error.code
+        });
+        token = renewed.access;
+      }
+      const params = new URLSearchParams({
+        after: String(Math.floor(now() / 1000) - days * 86_400),
+        per_page: '100',
+        page: '1'
+      });
+      if (before != null) params.set('before', String(before));
+      const url = `${ACTIVITIES_URL}?${params}`;
+      let response;
+      try { response = await authedGet(fetchFn, url, token); }
+      catch { throw Object.assign(new Error('Could not reach Strava.'), { status: 502, code: 'network' }); }
+      if (response.status === 401) {
+        const renewed = await refresh(reveal, reseal);
+        if (renewed.error) throw Object.assign(new Error(renewed.error.msg), {
+          status: renewed.error.gone ? 409 : 502,
+          code: renewed.error.code
+        });
+        try { response = await authedGet(fetchFn, url, renewed.access); }
+        catch { throw Object.assign(new Error('Could not reach Strava.'), { status: 502, code: 'network' }); }
+      }
+      if (response.status === 403) throw readScopeError();
+      if (response.status === 429) throw Object.assign(new Error('Strava is rate limiting this server. Try again later.'), { status: 429, code: 'rate' });
+      if (response.status !== 200 || !Array.isArray(response.data)) {
+        throw Object.assign(new Error(`Strava returned an unexpected response (${response.status}).`), { status: 502, code: 'http' });
+      }
+      const activities = response.data.map(item => {
+        const startedAt = new Date(item.start_date).getTime();
+        const sourceId = item.id == null ? '' : String(item.id);
+        const durationSeconds = Number(item.elapsed_time);
+        if (!sourceId || !Number.isFinite(startedAt) || !Number.isFinite(durationSeconds) || durationSeconds < 1) {
+          throw Object.assign(new Error('Strava returned an activity with invalid details.'), { status: 502, code: 'invalid-activity' });
+        }
+        const encoded = item.map?.summary_polyline;
+        let track;
+        try { track = encoded ? compactTrack(decodePolyline(encoded)) : []; }
+        catch (error) {
+          throw Object.assign(new Error(error.message), { status: 502, code: 'invalid-route' });
+        }
+        return {
+          source: 'strava',
+          sourceId,
+          sport: stravaSport(item.sport_type || item.type),
+          name: String(item.name || 'Strava activity').slice(0, 120),
+          startedAt: new Date(startedAt).toISOString(),
+          durationSeconds,
+          distanceMeters: Number.isFinite(Number(item.distance)) && Number(item.distance) > 0 ? Number(item.distance) : null,
+          elevationGainMeters: Number.isFinite(Number(item.total_elevation_gain)) && Number(item.total_elevation_gain) >= 0 ? Number(item.total_elevation_gain) : null,
+          avgHeartRate: Number.isFinite(Number(item.average_heartrate)) && Number(item.average_heartrate) >= 25 ? Number(item.average_heartrate) : null,
+          maxHeartRate: Number.isFinite(Number(item.max_heartrate)) && Number(item.max_heartrate) >= 25 ? Number(item.max_heartrate) : null,
+          track,
+          analysis: { splits: [], bestEfforts: [] }
+        };
+      });
+      const oldest = activities.length ? Math.min(...activities.map(activity => Date.parse(activity.startedAt) / 1000)) : null;
+      return {
+        activities,
+        hasMore: activities.length === 100,
+        nextBefore: activities.length === 100 ? Math.floor(oldest) + 1 : null
+      };
     },
   };
 }

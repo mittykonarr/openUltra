@@ -223,8 +223,11 @@ as both of them expect.
 Finished workouts go up to Strava as activities, from your server, whichever device you logged
 them on: cardio as what it was (a treadmill or outdoor run, a ride, a row, the elliptical, the
 stairs), with its time and distance, and, if you switch on **Strength workouts too**, strength
-sessions as *Weight Training* with every exercise and set in the description. Upload only:
-nothing is read back from Strava. Idea by @workhardbekind (#478).
+sessions as *Weight Training* with every exercise and set in the description. In **Activities**,
+you can also explicitly import up to 100 of your recent Strava activities at a time, including
+their summary route and heart-rate/elevation totals where Strava provides them. Older pages can be
+imported with the next button. Imported activities are deduplicated by Strava activity ID. Idea by
+@workhardbekind (#478).
 
 - Settings → Integrations → Strava → **Connect** (in a browser signed in to your server: the
   Strava sign-in comes back to the server's address). The phone apps then upload through the same
@@ -235,7 +238,8 @@ nothing is read back from Strava. Idea by @workhardbekind (#478).
   end it for anything else you run on the same app); do that on strava.com → Settings → My Apps
   if you want it gone everywhere.
 - If Strava stops taking the sign-in (revoked there, or replaced by another service on the same
-  app), the card says *Needs attention* and Reconnect sets it up again.
+  app), the card says *Needs attention* and Reconnect sets it up again. Existing connections that
+  were authorized before activity import was added must reconnect before they can import.
 
 ### Turning Strava on (self-hosters)
 
@@ -254,9 +258,28 @@ Strava hands out one API application per Strava account, so every server needs i
 3. Restart the api container. The card shows for everyone on the server.
 
 A new Strava app is limited to one athlete (its owner) until Strava reviews it ("Athlete capacity"
-on the app page). For a family server, ask Strava to raise it. openGym asks for the
-`activity:write` scope only, never reads activities, and has no webhook subscription (an app gets
-one, and yours may already use it).
+on the app page). For a family server, ask Strava to raise it. openGym asks for
+`activity:write` to publish workouts and `activity:read_all` to import private and public
+activities. The Strava consent page shows these permissions when each athlete connects. Imports
+are user-initiated; the Activities page starts with the last 90 days, and each request imports up to
+100 activities. The API accepts a window up to 365 days. openGym has no webhook subscription (an
+app gets one, and yours may already use it).
+
+## Garmin Connect
+
+Direct Garmin Connect sync is not enabled. The [Garmin Connect Developer Program overview](https://developer.garmin.com/gc-developer-program/overview/)
+describes Personal access as access to the account holder's own activity data (JSON and FIT), with
+pull-only delivery. Business access is a separate application: Starter access is push-only, has
+limited user capacity, and excludes historical data; Enterprise terms provide additional options.
+
+Those program summaries do not establish that a self-hosted, multi-user openUltra instance can
+connect unrelated users through one integration, nor do they document the authentication and
+activity endpoints needed to implement that safely. Direct sync therefore remains pending Garmin's
+documented access requirements and API contract. Do not paste a Garmin password, session cookie, or
+personal API key into openUltra. Activities supports local `.fit`, `.tcx`, and `.gpx` file imports.
+Planned running sessions can also be downloaded as FIT workout files from the plan; this is a file
+export only, not a Garmin Connect upload or automatic watch sync. The device's supported manual
+transfer workflow may vary by model.
 
 ## For self-hosters
 

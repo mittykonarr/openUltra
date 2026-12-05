@@ -1,7 +1,10 @@
 // Italian UI strings. Keys are the English source strings (see lib/i18n.js).
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
+import ENDURANCE_FALLBACK from '../lib/endurance-locale-fallback.js'
+
 export default {
+  ...ENDURANCE_FALLBACK,
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novità della {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Scuoti il telefono a dicembre e la neve impazzisce, come in una palla di neve.",

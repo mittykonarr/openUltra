@@ -17,7 +17,7 @@
 // Stored one entry per session, keyed by its id, like recovery sessions:
 //
 //   S.activities = { '<id>': { d: '2026-11-06', sport: 'run', min: 42, km?: 8.1, at?: ms, title?: '…',
-//                              src: 'hc' | 'ah' | 'import' | 'manual' | 'or', _ts }, … }
+//                              perceivedExertion?: 1..10, src: 'hc' | 'ah' | 'import' | 'manual' | 'or', _ts }, … }
 //
 // A removal is a stamped empty entry (`{ _ts }`), never a deleted key, so it syncs. An entry that
 // came from the health store keeps its id (derived from the store's own id), so reading it again
@@ -38,7 +38,7 @@ export const SPORT_ICON = {
 // The durations the sheet offers in one tap, in minutes.
 export const SPORT_PRESETS = [30, 60, 90]
 export const ACTIVITY_MIN_MAX = 24 * 60
-export const SOURCES = ['hc', 'ah', 'import', 'manual', 'or']
+export const SOURCES = ['hc', 'ah', 'import', 'manual', 'or', 'garmin']
 const TITLE_MAX = 80
 
 // What a sport asks of the muscles, for the recovery model: per 30 minutes, in hard-set
@@ -75,12 +75,14 @@ export function readActivity(entry) {
   if (!Number.isFinite(min) || min < 1) return null
   const km = Number(entry.km)
   const at = Number(entry.at)
+  const perceivedExertion = Number(entry.perceivedExertion)
   const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, TITLE_MAX) : ''
   const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, NOTE_MAX) : ''
   return {
     d: entry.d, sport, min: Math.min(ACTIVITY_MIN_MAX, min),
     ...(km > 0 && km < 1000 ? { km: roundKm(km) } : {}),
     ...(at > 0 ? { at } : {}),
+    ...(Number.isInteger(perceivedExertion) && perceivedExertion >= 1 && perceivedExertion <= 10 ? { perceivedExertion } : {}),
     ...(title ? { title } : {}),
     ...(note ? { note } : {}),
     src: SOURCES.includes(entry.src) ? entry.src : 'manual',

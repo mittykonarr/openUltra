@@ -1,5 +1,8 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
+import ENDURANCE_FALLBACK from '../lib/endurance-locale-fallback.js'
+
 export default {
+  ...ENDURANCE_FALLBACK,
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Kas naujo {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Gruodį pakratyk telefoną ir sniegas pasiutiškai sukasi, kaip sniego rutulyje.",

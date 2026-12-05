@@ -859,6 +859,14 @@ export function mergeStates(a0, b0, { prefer } = {}) {
   const n = side === 'a' ? a : b
   const o = n === a ? b : a
   const out = clone(n)
+  const endurancePlan = prefer
+    ? (prefer === 'a' ? a0.endurancePlan : b0.endurancePlan)
+    : (Number(o.endurancePlan?.updatedAt || o.endurancePlan?.generatedAt || o._ts) >
+        Number(n.endurancePlan?.updatedAt || n.endurancePlan?.generatedAt || n._ts)
+        ? o.endurancePlan
+        : n.endurancePlan)
+  if (endurancePlan) out.endurancePlan = clone(endurancePlan)
+  else delete out.endurancePlan
   // The unit is the lead's by now; so is the record of choosing it.
   const unitBy = lead || (unitStamp(a) >= unitStamp(b) ? a : b)
   if (unitBy.unitSet) out.unitSet = clone(unitBy.unitSet)
