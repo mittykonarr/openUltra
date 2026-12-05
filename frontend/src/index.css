@@ -4822,12 +4822,12 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-strip-empty{margin:0;color:var(--label-2);font-size:var(--fs-footnote)}
 
 /* ---------------------------------------------------------- brand lockup -- */
-/* The openGym logo (components/BrandLogo.jsx, assets/logo): brand colours whatever the accent, the
+/* The openUltra lockup (components/BrandLogo.jsx): brand colours whatever the accent, the
    type 700 with tight tracking, the mark 1.07em high with its middle 0.36em over the baseline. */
 .brand-lockup{display:inline-block;font-weight:700;letter-spacing:-.036em;line-height:1.1;white-space:nowrap;unicode-bidi:isolate;direction:ltr}
 .brand-lockup-mark{display:inline-block;height:1.07em;width:calc(1.07em * 352 / 174);vertical-align:-.175em;margin-inline-end:.2em;fill:#a3e635}
 .brand-lockup-open{color:#eef1f6}
-.brand-lockup-gym{color:#a3e635}
+.brand-lockup-ultra{color:#a3e635}
 :root[data-theme="light"] .brand-lockup-open{color:#12151b}
 
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
